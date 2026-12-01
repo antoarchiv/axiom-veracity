@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AXIOM — Multimodal Disinformation Atlas</title>
+  <meta name="description" content="AXIOM is a navigable 3D knowledge graph of 12,641 multimodal records and 10,136 archival frames tracing how disinformation forms, mutates and spreads across Reddit, Twitter and FakeNewsNet.">
+  <meta name="theme-color" content="#050508">
+  <meta property="og:title" content="AXIOM — Signal Fractured">
+  <meta property="og:description" content="12,641 multimodal records. 10,136 archival frames. One navigable 3D truth topology.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+
+  <script>
+    /* Apply the stored theme before first paint to avoid a flash. */
+    (function () {
+      try {
+        var t = localStorage.getItem('axiom-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/narrative.css">
+  <link rel="stylesheet" href="./css/workbench.css">
+
+  <link rel="modulepreload" href="./js/main.js">
+
+  <style>
+    /* Shell-level glue: small pieces the shared stylesheets leave to the page. */
+    .skip-link { position: fixed; left: 12px; top: -60px; z-index: 10000; padding: 10px 14px; border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font: 600 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; transition: top .2s ease; }
+    .skip-link:focus { top: 12px; }
+
+    /* Keep the right column (telemetry + brief) in the top row so it never collides with the headline. */
+    .hero-right { grid-row: 1; justify-content: flex-start; }
+    .hero-cta-row { display: flex; flex-wrap: wrap; gap: 10px; pointer-events: auto; }
+    .hero-cta { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 22px; border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font: 600 11px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; box-shadow: var(--shadow-soft); transition: background-color .25s ease, color .25s ease, box-shadow .25s ease; will-change: transform; }
+    .hero-cta:hover { background: var(--accent); color: #050508; box-shadow: var(--glow-accent); }
+    [data-theme="light"] .hero-cta:hover { color: #f6f3ee; }
+    .hero-cta__arrow { transition: transform .3s var(--ease-spring); }
+    .hero-cta:hover .hero-cta__arrow { transform: translateX(3px); }
+    .hero-mission { font-family: var(--font-sans); font-size: clamp(15px, 1.25vw, 18px); line-height: 1.45; letter-spacing: -.005em; text-transform: none; color: var(--ink); max-width: 30ch; }
+    .hero-mission b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hero-chip { --tag: var(--accent); display: inline-flex; align-items: center; gap: 7px; }
+    .hero-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tag); box-shadow: 0 0 8px var(--tag); }
+    .hero-chip.is-active::before { box-shadow: none; }
+
+    .act-eyebrow { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: inline-flex; gap: 10px; align-items: center; }
+    .act-eyebrow b { color: var(--accent); font-weight: 600; }
+
+    .sphere-ctrl-btn[aria-pressed="true"] { color: var(--accent); }
+    .sphere-dossier__excerpt { font-size: 13.5px; line-height: 1.55; color: var(--ink-soft); margin-bottom: 12px; }
+    .sphere-dossier__entities { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .sphere-dossier__entities li { padding: 3px 8px; border-radius: 4px; background: var(--chip-bg); border: 1px solid var(--line); font: 500 10px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+    .sphere-dossier__badge { display: inline-flex; align-items: center; gap: 6px; }
+    .sphere-dossier__badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--accent)); }
+
+    .sphere-readout { display: inline-flex; align-items: center; gap: 10px; max-width: min(460px, 40vw); padding: 6px 14px; border-radius: var(--radius-pill); font: 500 11px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); white-space: nowrap; overflow: hidden; }
+    #sphere-counter { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    #sphere-label { overflow: hidden; text-overflow: ellipsis; }
+    .sphere-dossier__cluster { margin: -4px 0 14px; font: 500 10.5px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-gold); }
+    @media (max-width: 760px) { .sphere-readout { display: none; } .sphere-footer { justify-content: center; } }
+
+    .ring-caption__meta { color: var(--muted); font-weight: 500; font-size: 11px; }
+    .ring-fact-row { display: contents; }
+    .ring-diff { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--chip-bg); font-size: 12px; line-height: 1.45; color: var(--ink-soft); }
+    .ring-mask:has(> .ring-diff:empty) { display: none; }
+    @media (max-width: 760px) { .ring-caption__meta { display: none; } }
+
+    .ribbon-pill__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .ring-header .act-eyebrow { pointer-events: none; }
+    .ring-sub { margin-top: 8px; font: 500 10.5px/1.5 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+    .anatomy-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .anatomy-block__head h3 { font-size: clamp(24px, 2.8vw, 38px); font-weight: 500; letter-spacing: -.03em; color: var(--ink); }
+    .anatomy-block__head p { font: 500 10.5px/1.5 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); max-width: 46ch; text-align: right; }
+
+    .footer-telemetry { max-width: 1380px; margin: 56px auto 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+    .footer-telemetry > div { padding: 18px 16px 18px 0; border-bottom: 1px solid var(--line); }
+    .footer-telemetry dt { font: 500 9.5px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .footer-telemetry dd { margin-top: 6px; font: 600 clamp(20px, 2.2vw, 30px)/1.1 var(--font-sans); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) {
+      .footer-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .anatomy-block__head { flex-direction: column; }
+      .anatomy-block__head p { text-align: left; }
+    }
+
+    .axiom-boot-error { position: fixed; left: 50%; top: calc(var(--nav-height) + 16px); transform: translateX(-50%); z-index: 9000; max-width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--radius-md); background: var(--glass-strong); border: 1px solid rgba(var(--disinfo-rgb), .5); color: var(--ink); font: 500 12px/1.5 var(--font-mono); }
+
+    /* The label pill replaces the native cursor only inside labelled zones. */
+    @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+      html.has-axiom-cursor [data-cursor],
+      html.has-axiom-cursor [data-cursor] *:not(input):not(textarea) { cursor: none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-counter__ring-arc { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#act-sphere">Skip to the archive</a>
+
+  <!-- ═══════════════════ Contextual desktop cursor ═══════════════════ -->
+  <div class="axiom-cursor" aria-hidden="true">
+    <span class="axiom-cursor__dot"></span>
+    <span class="axiom-cursor__label"></span>
+  </div>
+
+  <!-- ═══════════════════ Top navigation ═══════════════════ -->
+  <header class="top-nav" id="top-nav">
+    <a class="top-nav__brand" href="#act-hero" data-nav-target="act-hero" aria-label="AXIOM, back to the top">
+      <span class="top-nav__emblem" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="28" height="28">
+          <circle cx="20" cy="20" r="18.5" fill="none" stroke="currentColor" stroke-width="1"/>
+          <path d="M20 7 L32.5 30.5 H7.5 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M11.5 23 H28.5" stroke="currentColor" stroke-width="1" opacity=".55"/>
+          <circle cx="20" cy="23" r="2.6" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="top-nav__wordmark">
+        <span class="top-nav__title">AXIOM</span>
+        <span class="top-nav__sub">Knowledge Graph</span>
+      </span>
+    </a>
+
+    <nav class="top-nav__links" id="top-nav-links" aria-label="Exhibition acts">
+      <span class="top-nav__indicator" aria-hidden="true"></span>
+      <a class="top-nav__link is-active" href="#act-hero" data-nav-target="act-hero" aria-current="true">NEXUS</a>
+      <a class="top-nav__link" href="#act-sphere" data-nav-target="act-sphere">SPHERE</a>
+      <a class="top-nav__link" href="#act-ribbon" data-nav-target="act-ribbon">RIBBON</a>
+      <a class="top-nav__link" href="#act-ring" data-nav-target="act-ring">FORENSICS</a>
+      <a class="top-nav__link" href="#act-anatomy" data-nav-target="act-anatomy">ANATOMY</a>
+    </nav>
+
+    <div class="top-nav__actions">
+      <button class="top-nav__launch" id="nav-launch-graph" type="button" data-cursor="EXPLORE">
+        <span class="top-nav__launch-dot" aria-hidden="true"></span>3D GRAPH
+      </button>
+      <button id="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.6c3.5 4.5 6.4 8.2 6.4 11.8a6.4 6.4 0 0 1-12.8 0c0-3.6 2.9-7.3 6.4-11.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M5.7 14.6a6.3 6.3 0 0 0 12.6 0Z" fill="currentColor"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.6c3.5 4.5 6.4 8.2 6.4 11.8a6.4 6.4 0 0 1-12.8 0c0-3.6 2.9-7.3 6.4-11.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M9.3 15.2a2.7 2.7 0 0 0 2.7 2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="narrative-main" id="axiom-main">
+
+    <!-- ═══════════════════ ACT I · NEXUS ═══════════════════ -->
+    <section class="act-section act-hero" id="act-hero" data-act="hero" aria-labelledby="hero-title" data-cursor="STIR FLUID">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+      <div class="hero-hud">
+        <div class="hero-left">
+          <div class="hero-brand">
+            <span class="hero-brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="22" height="22">
+                <path d="M20 6 L33 31 H7 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="20" cy="23" r="3" fill="currentColor"/>
+              </svg>
+            </span>
+            <span>
+              <span class="hero-brand__title">AXIOM / VERACITY LAB</span>
+              <span class="hero-brand__meta" style="display:block">Multimodal Disinformation Atlas · v<span data-metric="version">1.0</span></span>
+            </span>
+          </div>
+
+          <div class="hero-tags" id="hero-tags" role="group" aria-label="Filter the particle field by veracity class">
+            <button class="hero-chip is-active" type="button" data-taxonomy="all" aria-pressed="true" data-cursor="INSPECT">ALL CLASSES</button>
+            <button class="hero-chip" type="button" data-taxonomy="0" style="--tag:#34d399" aria-pressed="false" data-cursor="INSPECT">AUTHENTIC</button>
+            <button class="hero-chip" type="button" data-taxonomy="1" style="--tag:#a78bfa" aria-pressed="false" data-cursor="INSPECT">MANIPULATED</button>
+            <button class="hero-chip" type="button" data-taxonomy="2" style="--tag:#f59e0b" aria-pressed="false" data-cursor="INSPECT">FALSE CONNECTION</button>
+            <button class="hero-chip" type="button" data-taxonomy="3" style="--tag:#fb7185" aria-pressed="false" data-cursor="INSPECT">FABRICATED</button>
+            <button class="hero-chip" type="button" data-taxonomy="4" style="--tag:#38bdf8" aria-pressed="false" data-cursor="INSPECT">SATIRE</button>
+            <button class="hero-chip" type="button" data-taxonomy="5" style="--tag:#f97316" aria-pressed="false" data-cursor="INSPECT">PROPAGANDA</button>
+            <button class="hero-chip" type="button" data-taxonomy="6" style="--tag:#e879f9" aria-pressed="false" data-cursor="INSPECT">IMPOSTER</button>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="hero-counter" id="hero-counter" aria-label="Live corpus telemetry">
+            <span class="hero-counter__ring">
+              <svg viewBox="0 0 46 46" aria-hidden="true">
+                <circle class="hero-counter__ring-track" cx="23" cy="23" r="20"/>
+                <circle class="hero-counter__ring-arc" id="hero-ring-arc" cx="23" cy="23" r="20" pathLength="120"/>
+              </svg>
+              <span class="hero-counter__badge" id="hero-counter-badge">52%</span>
+            </span>
+            <span class="hero-counter__text">
+              <span class="hero-counter__value" id="hero-counter-value" data-metric="totalSamples" data-count-up>12,641</span>
+              <span class="hero-counter__label" id="hero-counter-label">RECORDS · DISINFO SHARE</span>
+            </span>
+          </div>
+
+          <div class="hero-brief">
+            <div class="hero-brief__block">
+              <h2>ACT I · NEXUS</h2>
+              <p class="hero-mission" id="hero-mission">
+                <b data-metric="totalSamples">12,641</b> multimodal records.
+                <b data-metric="totalImages">10,136</b> archival frames.
+                One navigable 3D truth topology.
+              </p>
+            </div>
+            <div class="hero-brief__metrics">
+              <span><span class="hero-metric__val" data-metric="totalNodes">19,836</span><span class="hero-metric__key">GRAPH NODES</span></span>
+              <span><span class="hero-metric__val" data-metric="totalEdges">43,298</span><span class="hero-metric__key">GRAPH EDGES</span></span>
+              <span><span class="hero-metric__val" data-metric="narrativeClusters">24</span><span class="hero-metric__key">NARRATIVES</span></span>
+              <span><span class="hero-metric__val" data-metric="activeVisualClusters">60</span><span class="hero-metric__key">REUSE CLUSTERS</span></span>
+            </div>
+            <div class="hero-cta-row">
+              <button class="hero-cta" id="hero-launch-graph" type="button" data-magnetic data-cursor="EXPLORE">
+                LAUNCH 3D ATLAS <span class="hero-cta__arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="hero-headline" id="hero-title">
+          <span class="hero-headline__left">SIGNAL</span>
+          <span class="hero-headline__right">Fractured</span>
+        </h1>
+
+        <a class="hero-scroll-cue" id="hero-scroll-cue" href="#act-sphere" data-nav-target="act-sphere">
+          ENTER ARCHIVE ↓
+          <span class="hero-scroll-cue__line" aria-hidden="true"></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ ACT II · SPHERE ═══════════════════ -->
+    <section class="act-section act-sphere" id="act-sphere" data-act="sphere" aria-labelledby="sphere-title">
+      <canvas id="sphere-canvas" data-cursor="DRAG · ORBIT" aria-label="Geodesic sphere of featured claims. Drag to orbit; click a frame to open its dossier."></canvas>
+
+      <div class="sphere-chrome">
+        <div class="sphere-title--tl">
+          <span class="act-eyebrow"><b>ACT II</b> GEODESIC ORBITAL SPHERE</span>
+          <h2 id="sphere-title">Truth You <em>Can Orbit</em></h2>
+        </div>
+
+        <div class="sphere-title--tr">
+          <h3>Claims You <em>Can Trace</em></h3>
+          <p>Featured records mapped on a geodesic shell. Each tile is a real archival frame, colour-coded by veracity class.</p>
+        </div>
+
+        <div class="sphere-footer">
+          <div class="sphere-legend" id="sphere-legend" aria-label="Sphere legend">
+            <span class="sphere-legend__item"><span class="sphere-legend__dot" style="background:var(--authentic)"></span>Verified</span>
+            <span class="sphere-legend__item"><span class="sphere-legend__dot" style="background:var(--disinfo)"></span>Disinformation</span>
+            <span class="sphere-legend__item"><span class="sphere-legend__dot" style="background:var(--accent)"></span>Manipulated</span>
+          </div>
+
+          <div class="sphere-readout" aria-live="polite">
+            <span id="sphere-counter">01 / 42</span>
+            <span aria-hidden="true">·</span>
+            <span id="sphere-label">Drag to orbit · Click any frame to inspect</span>
+          </div>
+
+          <div class="sphere-controls" id="sphere-controls" role="toolbar" aria-label="Sphere controls">
+            <button class="sphere-ctrl-btn" type="button" data-sphere-action="prev" aria-label="Previous claim">←</button>
+            <button class="sphere-ctrl-btn is-active" type="button" data-sphere-filter="all" aria-pressed="true">ALL</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-filter="authentic" aria-pressed="false">VERIFIED</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-filter="disinfo" aria-pressed="false">DISINFO</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-action="autorotate" aria-pressed="true">AUTO-ORBIT</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-action="random">SHUFFLE</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-action="reset">RESET</button>
+            <button class="sphere-ctrl-btn" type="button" data-sphere-action="next" aria-label="Next claim">→</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sphere-dossier" id="sphere-dossier" aria-label="Claim dossier" aria-hidden="true">
+        <div class="sphere-dossier__head">
+          <span class="act-eyebrow" id="sphere-dossier-kicker">EVIDENCE DOSSIER</span>
+          <button class="sphere-dossier__close" id="sphere-dossier-close" type="button" data-dossier-close aria-label="Close dossier">×</button>
+        </div>
+        <figure class="sphere-dossier__media"><img id="sphere-dossier-img" alt="" loading="lazy" decoding="async"></figure>
+        <div class="sphere-dossier__meta" id="sphere-dossier-meta"><span id="sphere-dossier-source"></span><span aria-hidden="true">·</span><span id="sphere-dossier-tax"></span></div>
+        <h3 class="sphere-dossier__title" id="sphere-dossier-title"></h3>
+        <p class="sphere-dossier__excerpt" id="sphere-dossier-excerpt"></p>
+        <ul class="sphere-dossier__entities" id="sphere-dossier-entities"></ul>
+        <p class="sphere-dossier__cluster" id="sphere-dossier-cluster"></p>
+        <button class="sphere-dossier__cta" id="sphere-trace-btn" type="button" data-trace-node data-cursor="EXPLORE">TRACE IN 3D GRAPH →</button>
+      </aside>
+    </section>
+
+    <!-- ═══════════════════ ACT III · RIBBON ═══════════════════ -->
+    <section class="act-section act-ribbon" id="act-ribbon" data-act="ribbon" aria-labelledby="ribbon-l1">
+      <div id="ribbon-track">
+        <div class="ribbon-stage" id="ribbon-stage" data-cursor="INSPECT">
+          <div id="ribbon-glow" aria-hidden="true"></div>
+          <div id="ribbon-cross" aria-hidden="true"><i>×</i></div>
+          <div id="ribbon-rule" aria-hidden="true"></div>
+
+          <h2 class="ribbon-hl" id="ribbon-l1"><span>SIGNAL IN</span></h2>
+          <p class="ribbon-hl" id="ribbon-l2" aria-hidden="true"><span>NOISE</span></p>
+          <p id="ribbon-cap">Seven veracity classes, one continuous strip of evidence. Scroll to let the ribbon settle into its taxonomy grid; click a card to trace it.</p>
+
+          <canvas id="ribbon-canvas" aria-label="Scroll-driven ribbon of veracity classes. Click a card to trace it in the 3D graph."></canvas>
+
+          <div class="ribbon-chrome-top">
+            <span class="act-eyebrow"><b>ACT III</b> TAXONOMY RIBBON</span>
+            <span class="ribbon-progress-readout" id="ribbon-progress">000%</span>
+          </div>
+
+          <ul class="ribbon-legend" id="ribbon-legend" aria-label="Taxonomy legend"></ul>
+
+          <div id="ribbon-pill" aria-hidden="true"><span class="ribbon-pill__dot"></span><span class="ribbon-pill__text"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════ ACT IV · FORENSICS ═══════════════════ -->
+    <section class="act-section act-ring" id="act-ring" data-act="ring" aria-labelledby="ring-heading-title">
+      <canvas id="ring-canvas" data-cursor="COMPARE" aria-label="Hanging ring of reused images grouped by perceptual hash. Drag to rotate; click a print to open its cluster."></canvas>
+      <div class="ring-numbers" id="ring-numbers" aria-hidden="true"></div>
+
+      <header class="ring-header">
+        <div class="ring-heading">
+          <span class="act-eyebrow"><b>ACT IV</b> PERCEPTUAL-HASH FORENSICS</span>
+          <h2 id="ring-heading-title">Same Frame, <em>Conflicting Claims</em></h2>
+          <p class="ring-sub">64-bit dHash · 4-band LSH · <span data-metric="activeVisualClusters">60</span> active reuse clusters across <span data-metric="totalImages">10,136</span> frames</p>
+        </div>
+        <div class="ring-controls" role="toolbar" aria-label="Print ring controls">
+          <button class="ring-ctrl-btn" id="ring-front" type="button" data-ring-action="front">FRONT VIEW</button>
+          <button class="ring-ctrl-btn" id="ring-prev" type="button" data-ring-action="prev" aria-label="Previous cluster">← PREV</button>
+          <button class="ring-ctrl-btn" id="ring-next" type="button" data-ring-action="next" aria-label="Next cluster">NEXT →</button>
+        </div>
+      </header>
+
+      <div class="ring-caption" id="ring-caption" aria-live="polite">
+        <span class="ring-counter" id="ring-caption-index">01 / 12</span>
+        <span class="ring-title-mask"><span class="ring-title" id="ring-caption-title"></span></span>
+        <span class="ring-caption__meta" id="ring-caption-meta"></span>
+      </div>
+
+      <div class="ring-project" id="ring-project" aria-hidden="true">
+        <div class="ring-project__col">
+          <div>
+            <p class="ring-project__no" id="ring-project-kicker"></p>
+            <div class="ring-project__title" id="ring-project-title"></div>
+            <dl class="ring-project__facts" id="ring-project-facts"></dl>
+            <div class="ring-project__note" id="ring-project-notes"></div>
+            <div class="ring-mask"><div class="ring-diff" id="ring-project-diff"></div></div>
+          </div>
+          <div class="ring-mask">
+            <div class="ring-project__actions">
+              <button class="ring-back-btn ring-return-btn" type="button" data-ring-close>← RETURN TO RING</button>
+              <button class="ring-graph-btn" id="ring-open-graph" type="button" data-cursor="EXPLORE">OPEN CLUSTER IN 3D GRAPH →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ring-thumbs" id="ring-thumbs" aria-label="Variants in this cluster"></div>
+    </section>
+
+    <!-- ═══════════════════ ACT V · ANATOMY ═══════════════════ -->
+    <section class="act-section act-anatomy" id="act-anatomy" data-act="anatomy" aria-labelledby="anatomy-title">
+      <div class="anatomy-container">
+        <header class="anatomy-header">
+          <div>
+            <span class="act-eyebrow"><b>ACT V</b> ANATOMY OF PROPAGATION</span>
+            <h2 id="anatomy-title">How a Narrative <em>Travels</em></h2>
+          </div>
+          <p><span data-metric="narrativeClusters">24</span> narrative clusters, three platforms and sixty spectral keywords. Every row, card and bar opens a real node in the 3D graph.</p>
+        </header>
+
+        <div class="anatomy-block">
+          <div class="anatomy-block__head">
+            <h3>Cross-Platform Narrative Matrix</h3>
+            <p>Volume, platform spread and disinformation ratio per narrative. Hover for the lead frame; click to trace.</p>
+          </div>
+          <div class="narrative-matrix" id="narrative-matrix" data-cursor="INSPECT"></div>
+        </div>
+
+        <div class="anatomy-block">
+          <div class="platform-section__head anatomy-block__head">
+            <h3>Platform Anatomy</h3>
+            <p>Three source ecosystems, three very different veracity profiles.</p>
+          </div>
+          <div class="platform-grid" id="platform-cards" data-cursor="EXPLORE"></div>
+        </div>
+
+        <div class="anatomy-block">
+          <div class="anatomy-block__head">
+            <h3>Spectral Taxonomy Harp</h3>
+            <p>Sixty keyword bins strung across seven veracity classes. Pluck a string to open its entity.</p>
+          </div>
+          <div class="spectral-section" id="spectral-harp" data-cursor="INSPECT"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <figure id="narrative-preview" class="narrative-preview" aria-hidden="true">
+    <img alt="" loading="lazy" decoding="async">
+    <figcaption class="narrative-preview__cap"></figcaption>
+  </figure>
+
+  <!-- ═══════════════════ Architectural footer ═══════════════════ -->
+  <footer class="site-footer" id="site-footer">
+    <div class="footer-inner">
+      <div class="footer-cta-block">
+        <span class="act-eyebrow"><b>THE FULL INSTRUMENT</b> 3D KNOWLEDGE GRAPH WORKBENCH</span>
+        <h2>Every claim is a <em>node</em>.<br>Every node has a <em>provenance</em>.</h2>
+        <p>Stream <span data-metric="totalNodes">19,836</span> nodes and <span data-metric="totalEdges">43,298</span> edges into one navigable topology. Filter by class, search any entity, and open the forensic drawer for any record.</p>
+      </div>
+      <button class="footer-cta" id="footer-launch-graph" type="button" data-magnetic data-cursor="EXPLORE">
+        OPEN 3D KNOWLEDGE GRAPH <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <dl class="footer-telemetry" id="footer-telemetry">
+      <div><dt>Records</dt><dd data-metric="totalSamples">12,641</dd></div>
+      <div><dt>Authentic</dt><dd data-metric="authenticCount">6,027</dd></div>
+      <div><dt>Disinformation</dt><dd data-metric="disinfoCount">6,614</dd></div>
+      <div><dt>Archival frames</dt><dd data-metric="totalImages">10,136</dd></div>
+      <div><dt>Graph nodes</dt><dd data-metric="totalNodes">19,836</dd></div>
+      <div><dt>Graph edges</dt><dd data-metric="totalEdges">43,298</dd></div>
+      <div><dt>Narrative clusters</dt><dd data-metric="narrativeClusters">24</dd></div>
+      <div><dt>Visual-reuse clusters</dt><dd data-metric="visualReuseClusters">128</dd></div>
+    </dl>
+
+    <div class="footer-credits">
+      <span>AXIOM · Multimodal Disinformation Atlas</span>
+      <span>Sources: Fakeddit · PHEME · FakeNewsNet (PolitiFact &amp; GossipCop)</span>
+      <span>Data v<span data-metric="version">1.0</span> · <span data-metric="storylines">3</span> guided storylines</span>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════ Floating liquid-glass dock ═══════════════════ -->
+  <div id="axiom-dock-root">
+    <nav id="axiom-dock" class="axiom-dock" aria-label="AXIOM navigation"></nav>
+  </div>
+
+  <!-- ═══════════════════ 3D Knowledge Graph Workbench ═══════════════════ -->
+  <!-- graph-workbench.js builds the HUD (search, filters, LOD, storylines, telemetry),
+       hover tooltip and Multimodal Forensic Drawer around #workbench-canvas on first open. -->
+  <div id="workbench-overlay" role="dialog" aria-modal="true" aria-label="3D Knowledge Graph Workbench" aria-hidden="true" hidden inert>
+    <canvas id="workbench-canvas" data-cursor="DRAG · ORBIT"></canvas>
+  </div>
+
+  <!-- ═══════════════════ Guided storylines / shortcuts ═══════════════════ -->
+  <div id="storylines-root"></div>
+
+  <noscript><p style="position:fixed;inset:auto 16px 16px;padding:12px 16px;border-radius:12px;background:#12141e;color:#f2f1ed;font:500 13px/1.5 monospace;z-index:99">AXIOM needs JavaScript and WebGL to render its 3D exhibits.</p></noscript>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
